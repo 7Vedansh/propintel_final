@@ -18,7 +18,6 @@ import numpy as np
 from loguru import logger
 from sqlalchemy.orm import Session
 from datetime import datetime
-import pickle
 import sys
 
 if __package__ in {None, ""}:

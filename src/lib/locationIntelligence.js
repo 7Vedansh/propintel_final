@@ -1,3 +1,5 @@
+import { API_BASE_URL } from './api.js';
+
 // Location Intelligence Module
 // Handles geocoding, zone assignment, micro-market clustering, and hyperlocal context extraction
 
@@ -114,66 +116,37 @@ export function assignMicroMarketBucket(lat, lon) {
 }
 
 // ─── Item 8: Hyperlocal Context Extraction ───
-// Queries OSM Overpass API for nearby POIs with real distances
+// Queries backend Geoapify integration for nearby POIs with real distances
 export async function extractHyperlocalContext(lat, lon) {
-  const radius = 2000; // 2km search radius
-
-  // Overpass query for transit, education, health, commercial, highways
-  const query = `
-    [out:json][timeout:25];
-    (
-      nwr["railway"="station"](around:${radius},${lat},${lon});
-      nwr["station"="subway"](around:${radius},${lat},${lon});
-      nwr["amenity"="school"](around:${radius},${lat},${lon});
-      nwr["amenity"="hospital"](around:${radius},${lat},${lon});
-      nwr["amenity"="marketplace"](around:${radius},${lat},${lon});
-      nwr["shop"="mall"](around:${radius},${lat},${lon});
-      nwr["amenity"="bank"](around:${radius},${lat},${lon});
-    );
-    out center;
-  `;
-
   let pois = [];
+  let status = 'ready';
   try {
-    const endpoints = [
-      'https://overpass-api.de/api/interpreter',
-      'https://lz4.overpass-api.de/api/interpreter',
-      'https://overpass.kumi.systems/api/interpreter'
-    ];
-    let data = null;
-    let success = false;
-    
-    for (const endpoint of endpoints) {
-      if (success) break;
-      try {
-        const url = `${endpoint}?data=${encodeURIComponent(query)}`;
-        const res = await fetch(url);
-        if (!res.ok) continue;
-        data = await res.json();
-        success = true;
-      } catch (err) {
-        // try next
-      }
-    }
+    const params = new URLSearchParams({ lat: String(lat), lon: String(lon) });
+    const res = await fetch(`${API_BASE_URL}/api/location/amenities?${params}`, {
+      signal: AbortSignal.timeout(28000)
+    });
+    if (!res.ok) throw new Error(`Amenity lookup returned HTTP ${res.status}`);
+    const data = await res.json();
+    if (!Array.isArray(data.elements) || data.remark) throw new Error('Invalid amenity response');
 
-    if (!success || !data) throw new Error('All Overpass endpoints failed');
-    
     pois = (data.elements || []).map(el => {
-      const elLat = el.lat || el.center?.lat;
-      const elLon = el.lon || el.center?.lon;
+      const elLat = el.lat ?? el.center?.lat;
+      const elLon = el.lon ?? el.center?.lon;
       return {
         id: el.id,
         name: el.tags?.name || el.tags?.railway || el.tags?.amenity || el.tags?.shop || 'Unknown',
         type: categorisePOI(el.tags),
+        ...transitDetails(el.tags),
         lat: elLat,
         lon: elLon,
         distance: haversineDistance(lat, lon, elLat, elLon),
         tags: el.tags
       };
-    });
+    }).filter(poi => Number.isFinite(poi.lat) && Number.isFinite(poi.lon));
   } catch (e) {
-    console.warn('Overpass API failed. Will not use heuristic fallback to ensure accuracy:', e);
+    console.warn('Amenity lookup failed; no synthetic markers will be used:', e);
     pois = [];
+    status = 'unavailable';
   }
 
   // Deduplicate by name + type, keep closest
@@ -189,15 +162,18 @@ export async function extractHyperlocalContext(lat, lon) {
   classified.sort((a, b) => a.distance - b.distance);
 
   // Summary metrics
-  const nearestMetro = classified.find(p => p.type === 'transit');
+  const nearestMetro = classified.find(p => p.subtype === 'metro' || p.subtype === 'metro_entrance');
+  const nearestBus = classified.find(p => p.subtype === 'bus');
   const nearestSchool = classified.find(p => p.type === 'education');
   const nearestHospital = classified.find(p => p.type === 'health');
   const nearestCommercial = classified.find(p => p.type === 'commercial');
 
   return {
+    status,
     pois: classified.slice(0, 20), // Cap at 20 for UI
     summary: {
-      metroDistance: nearestMetro?.distance || 5000,
+      metroDistance: nearestMetro?.distance ?? 5000,
+      busDistance: nearestBus?.distance ?? null,
       schoolDistance: nearestSchool?.distance || 3000,
       hospitalDistance: nearestHospital?.distance || 4000,
       commercialDistance: nearestCommercial?.distance || 3000,
@@ -218,15 +194,26 @@ function haversineDistance(lat1, lon1, lat2, lon2) {
   const Δλ = (lon2 - lon1) * Math.PI / 180;
 
   const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-            Math.cos(φ1) * Math.cos(φ2) *
-            Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+    Math.cos(φ1) * Math.cos(φ2) *
+    Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
   return Math.round(R * c); // meters
 }
 
+export function transitDetails(tags = {}) {
+  if (tags.aeroway === 'terminal') return { subtype: 'airport', typeLabel: 'Airport terminal' };
+  if (tags.aeroway === 'aerodrome') return { subtype: 'airport', typeLabel: 'Airport' };
+  if (tags.railway === 'subway_entrance') return { subtype: 'metro_entrance', typeLabel: 'Metro entrance' };
+  if (tags.station === 'subway' || tags.subway === 'yes') return { subtype: 'metro', typeLabel: 'Metro station' };
+  if (tags.highway === 'bus_stop' || tags.amenity === 'bus_station') return { subtype: 'bus', typeLabel: 'Bus stop / station' };
+  if (tags.railway === 'station') return { subtype: 'rail', typeLabel: 'Railway station' };
+  return {};
+}
+
 function categorisePOI(tags) {
   if (!tags) return 'other';
+  if (transitDetails(tags).subtype) return 'transit';
   if (tags.railway || tags.station) return 'transit';
   if (tags.amenity === 'school') return 'education';
   if (tags.amenity === 'hospital') return 'health';
@@ -235,9 +222,25 @@ function categorisePOI(tags) {
   return 'other';
 }
 
+// Policy heuristic expressed in infrastructure points, not a market premium.
+export function busAccessPoints(distance) {
+  if (!Number.isFinite(distance) || distance < 0) return 0;
+  if (distance <= 500) return 3;
+  if (distance <= 1000) return 1;
+  return 0;
+}
+
 function classifyImpact(poi) {
   // Transit within 500m = strong positive, 500-2000m = moderate positive
   if (poi.type === 'transit') {
+    if (poi.subtype === 'bus') {
+      const points = busAccessPoints(poi.distance);
+      return { direction: points ? 'positive' : 'neutral', strength: points ? 'moderate' : 'weak',
+        label: points ? `+${points} infrastructure points (nearest stop only)` : 'Transport access' };
+    }
+    if (poi.subtype === 'airport') {
+      return { direction: 'neutral', strength: 'weak', label: 'Transport access' };
+    }
     if (poi.distance <= 500) return { direction: 'positive', strength: 'strong', label: '+12–15% premium' };
     if (poi.distance <= 2000) return { direction: 'positive', strength: 'moderate', label: '+5–8% premium' };
     return { direction: 'neutral', strength: 'weak', label: 'Minimal impact' };
@@ -265,7 +268,7 @@ function classifyImpact(poi) {
 
 function calculateAmenityScore(pois) {
   let score = 0;
-  const transit = pois.filter(p => p.type === 'transit');
+  const transit = pois.filter(p => ['metro', 'metro_entrance', 'rail'].includes(p.subtype));
   const education = pois.filter(p => p.type === 'education');
   const health = pois.filter(p => p.type === 'health');
   const commercial = pois.filter(p => p.type === 'commercial');
@@ -283,7 +286,7 @@ function calculateAmenityScore(pois) {
 function deduplicatePOIs(pois) {
   const seen = new Map();
   for (const poi of pois) {
-    const key = `${poi.type}-${poi.name}`;
+    const key = `${poi.subtype || poi.type}-${poi.name}`;
     if (!seen.has(key) || poi.distance < seen.get(key).distance) {
       seen.set(key, poi);
     }

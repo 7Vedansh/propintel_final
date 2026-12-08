@@ -5,7 +5,6 @@ from typing import Dict, List, Optional, Any, Callable
 from enum import Enum
 from loguru import logger
 import concurrent.futures
-from abc import ABC, abstractmethod
 
 class TaskStatus(str, Enum):
     PENDING = "pending"
@@ -304,8 +303,6 @@ async def geo_enrichment_task(context: Dict[str, Any]) -> Dict[str, Any]:
     Step 1: Geocode address, fetch coordinates
     Independent - can start immediately
     """
-    from geopy.geocoders import Nominatim
-    
     logger.info("Geo enrichment: Starting address resolution")
     
     address = context.get("address", "")

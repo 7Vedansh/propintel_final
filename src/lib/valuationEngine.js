@@ -1,7 +1,7 @@
 // PropIntel Valuation Engine v2
 // Full 15-layer deterministic intelligence pipeline
 
-import { assignCoarseBucket, assignMicroMarketBucket, extractHyperlocalContext } from './locationIntelligence.js';
+import { assignCoarseBucket, assignMicroMarketBucket, extractHyperlocalContext, busAccessPoints } from './locationIntelligence.js';
 import { runAnomalyPipeline } from './anomalyEngine.js';
 import { adaptStage1ForValuation, isStage1Output } from './stage1Engine.js';
 import { buildHistoricalCaseSummary } from './historicalReliabilityEngine.js';
@@ -238,12 +238,10 @@ export function buildLiquidityAssessment({
   type = 'Apartment',
   config = '2 BHK',
   demandScore = 0.6,
-  cityTier = 1,
   hasKnownLegalStatus = false,
   hasImages = false,
   ipi = 0.5,
   marketPointEstimate = 0,
-  propertyAreaSqft = 0,
   fallbackMode = false,
 }) {
   const localityData = localityIntelligence || {};
@@ -494,6 +492,7 @@ export const runValuation = async (payload) => {
   // Use real hyperlocal distances instead of hardcoded ones
   const infra = {
     metroDistance: hyperlocalContext.summary.metroDistance,
+    busDistance: hyperlocalContext.summary.busDistance ?? null,
     highwayDistance: inputs.infrastructure?.highwayDistance || 2000,
     commercialHubDistance: hyperlocalContext.summary.commercialDistance,
     schoolDistance: hyperlocalContext.summary.schoolDistance,
@@ -510,6 +509,8 @@ export const runValuation = async (payload) => {
   if (infra.commercialHubDistance <= 2000) ipiPoints += 7;
   if (infra.schoolDistance <= 1000) ipiPoints += 5;
   if (infra.hospitalDistance <= 2000) ipiPoints += 5;
+  const busPoints = busAccessPoints(infra.busDistance);
+  ipiPoints += busPoints;
   
   const ipi = Math.min(ipiPoints / 50, 1.0);
 
@@ -592,12 +593,10 @@ export const runValuation = async (payload) => {
     type,
     config,
     demandScore,
-    cityTier,
     hasKnownLegalStatus,
     hasImages,
     ipi,
     marketPointEstimate,
-    propertyAreaSqft: Number(inputs.propertyDetails.areaSqft ?? inputs.propertyDetails.area ?? 0),
     fallbackMode: !localityIntelligence || !localityIntelligence.source
   });
 
@@ -640,6 +639,7 @@ export const runValuation = async (payload) => {
   }
 
   const keyDrivers = [];
+  if (busPoints) keyDrivers.push({ name: "Bus Stop Access", impact: `+${busPoints} infrastructure points`, positive: true });
   if (infra.metroDistance <= 500) keyDrivers.push({ name: "Proximity to Metro", impact: "+15%", positive: true });
   else if (infra.metroDistance <= 2000) keyDrivers.push({ name: "Metro Access", impact: "+8%", positive: true });
   if (age < 5) keyDrivers.push({ name: "New Construction Premium", impact: "+8%", positive: true });

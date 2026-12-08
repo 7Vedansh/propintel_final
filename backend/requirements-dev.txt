@@ -8,7 +8,6 @@ python-dotenv
 sqlalchemy
 requests
 python-multipart
-geopy
 
 # Imported by backend utility/data modules.
 numpy

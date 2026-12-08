@@ -10,7 +10,7 @@ import hashlib
 import json
 import sqlite3
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from backend.db.sqlite import get_connection, schema_path
 

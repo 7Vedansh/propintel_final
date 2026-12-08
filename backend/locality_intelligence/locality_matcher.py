@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Tuple
 
 # Adjacency map — landmarks / micro-areas / stations frequently mentioned in
 # official-source text that are unambiguous proxies for a locality.

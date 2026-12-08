@@ -101,22 +101,6 @@ const REJECTION_LABEL = {
   other: 'Other',
 };
 
-function RelevanceMeter({ value }) {
-  const score = Math.max(0, Math.min(1, Number(value) || 0));
-  const tone = score >= 0.35 ? 'bg-emerald-500' : score >= 0.12 ? 'bg-amber-500' : 'bg-slate-300';
-  return (
-    <div className="min-w-[120px]">
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Valuation relevance</span>
-        <span className="font-mono text-[11px] font-bold text-slate-700">{fmtScore(score, 3)}</span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-        <div className={`h-full rounded-full ${tone}`} style={{ width: `${score * 100}%` }} />
-      </div>
-    </div>
-  );
-}
-
 export default function LocalityIntelligenceSection({ localityIntelligence }) {
   const [auditOpen, setAuditOpen] = useState(false);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
@@ -148,7 +132,7 @@ export default function LocalityIntelligenceSection({ localityIntelligence }) {
   const cached = isCached(li);
   const events = li.events || [];
   const accepted = events.filter((e) => e.accepted);
-  const ignored = events.filter((e) => !e.accepted);
+
   const sources = li.sourceStatuses || [];
   const tierCounts = li.sourceTierCounts || { official: 0, reputed_media: 0, local_media: 0 };
   const corrCounts = li.corroborationCounts || {};

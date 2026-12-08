@@ -1,12 +1,7 @@
 // Stage 2 Verification & Red-Flag Screening
 // Trust gate between Stage 1 intake normalization and Stage 3+ valuation.
 
-const SUPPORTED_SUBTYPES = {
-  Apartment: ['Apartment', 'Penthouse', 'Duplex', 'Studio'],
-  Villa: ['Villa', 'Row House', 'Bungalow', 'Independent House', 'Farmhouse'],
-  Commercial: ['Office', 'Shop', 'Showroom', 'Warehouse', 'Co-working'],
-  Plot: ['Residential Plot', 'Commercial Plot', 'Agricultural Land']
-};
+import { PROPERTY_SUBTYPES as SUPPORTED_SUBTYPES } from './propertyTaxonomy.js';
 
 const CHECK_GROUPS = {
   completeness: 'Completeness Checks',
@@ -44,11 +39,6 @@ function titleCase(value) {
     .filter(Boolean)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
     .join(' ');
-}
-
-function formatINR(value) {
-  if (!Number.isFinite(value)) return 'Not resolved';
-  return `INR ${Math.round(value).toLocaleString('en-IN')}/sqft`;
 }
 
 function formatNumber(value, digits = 0) {
@@ -384,7 +374,7 @@ function buildLocalReferenceContext(property, microMarket, coarseBucket, dataSuf
   };
 }
 
-function runBlockingValidityChecks(profile, property, context) {
+function runBlockingValidityChecks(profile, context) {
   const flags = [];
   const missingFields = profile.completenessStatus?.missingFields || [];
   const mandatoryComplete = profile.completenessStatus?.mandatoryComplete !== false;
@@ -1186,7 +1176,7 @@ export function runAnomalyPipeline(
   const dataSufficiencyScore = calculateDataSufficiency(effectiveMicroMarket, coarseBucket, hasImages, hasLegal, normContext);
   const localReferenceContext = buildLocalReferenceContext(enrichedProperty, effectiveMicroMarket, coarseBucket, dataSufficiencyScore, normContext);
 
-  const validityFlags = runBlockingValidityChecks(profile, enrichedProperty, context);
+  const validityFlags = runBlockingValidityChecks(profile, context);
   const locationFlags = runLocationValidation(profile, coarseBucket, hyperlocalContext);
   const normFlags = compareLocalNorms(enrichedProperty, effectiveMicroMarket, normContext);
   const contextFlags = detectContextMismatch(enrichedProperty, coarseBucket, hyperlocalContext, effectiveMicroMarket);

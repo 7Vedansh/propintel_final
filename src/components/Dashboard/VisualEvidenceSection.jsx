@@ -41,10 +41,6 @@ const ROUTE_TONE = {
   structural_engineer_inspection: 'bg-red-50 text-red-700 border-red-200',
 };
 
-function formatPercent(value, digits = 1) {
-  if (!Number.isFinite(value)) return '0.0%';
-  return `${(value * 100).toFixed(digits)}%`;
-}
 function formatSignedPercent(value, digits = 1) {
   if (!Number.isFinite(value) || value === 0) return '0.0%';
   return `${value > 0 ? '+' : ''}${(value * 100).toFixed(digits)}%`;
@@ -327,7 +323,7 @@ export default function VisualEvidenceSection({
 
   const effects = visualEvidence.deterministicEffects;
   const trust = visualEvidence.metadataTrust;
-  const allCategories = [...REQUIRED_CATEGORIES, ...OPTIONAL_CATEGORIES];
+
   const usedSlots = Object.keys(packet).length;
   const allRequiredPresent = REQUIRED_CATEGORIES.every((c) => packet[c.id]);
   const scanDisabled = !allRequiredPresent || scanStatus === 'running';

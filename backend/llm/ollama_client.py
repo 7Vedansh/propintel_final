@@ -23,9 +23,6 @@ NUMERIC_BOUNDARY_NOTE = (
     "deterministic engines. The AI summary only explains those outputs and recommends evidence."
 )
 
-RULE_BASED_BOUNDARY_NOTE = NUMERIC_BOUNDARY_NOTE
-
-
 class OllamaSummaryError(Exception):
     """Raised when an Ollama summary call or response cannot be used."""
 
@@ -702,10 +699,10 @@ def build_rule_based_fallback(payload: Dict[str, Any]) -> Dict[str, Any]:
         "keyRisks": risks,
         "recommendedEvidence": evidence,
         "reviewRoute": review_route,
-        "suggestedLenderAction": _derive_lender_action(stage2, portfolio),
+        "suggestedLenderAction": _safe_lender_action(stage2, portfolio),
         "confidenceNarrative": "Refer to deterministic confidence score and score breakdown.",
         "portfolioNarrative": "Refer to portfolio concentration section.",
-        "numericDecisionBoundary": RULE_BASED_BOUNDARY_NOTE,
+        "numericDecisionBoundary": NUMERIC_BOUNDARY_NOTE,
     }
 
 
@@ -843,10 +840,6 @@ def _route_is_under_specific(route: str) -> bool:
         "manual",
         "not available",
     }
-
-
-def _derive_lender_action(stage2: Dict[str, Any], portfolio: Dict[str, Any]) -> str:
-    return _safe_lender_action(stage2, portfolio)
 
 
 def _safe_lender_action(stage2: Dict[str, Any], portfolio: Dict[str, Any]) -> str:

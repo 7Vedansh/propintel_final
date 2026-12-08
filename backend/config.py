@@ -30,6 +30,7 @@ def env_int(name: str, default: int) -> int:
         return default
 
 class Settings(BaseSettings):
+    GEOAPIFY_API_KEY: str = os.getenv("GEOAPIFY_API_KEY", "")
     # Database — portable defaults. Both engines share ./data/PropIntel.sqlite by
     # default; teammate can override either independently.
     DATABASE_URL: str = os.getenv(

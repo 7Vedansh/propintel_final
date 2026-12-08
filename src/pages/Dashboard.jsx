@@ -317,7 +317,6 @@ export default function Dashboard() {
   const [currentData, setCurrentData] = useState(null); 
   const [pendingPayload, setPendingPayload] = useState(null);
   
-  const [fieldDataIncluded, setFieldDataIncluded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [underwriterSummary, setUnderwriterSummary] = useState(null);
   const [isUnderwriterSummaryLoading, setIsUnderwriterSummaryLoading] = useState(false);
@@ -341,7 +340,7 @@ export default function Dashboard() {
   // Map Filter States
   const [showCircleRate, setShowCircleRate] = useState(false);
   const [showMetro, setShowMetro] = useState(true);
-  const [showFlood, setShowFlood] = useState(false);
+  const showFlood = false;
   const [showImpactFactors, setShowImpactFactors] = useState(true);
   
   // Dashboard Tabs State
@@ -769,7 +768,6 @@ export default function Dashboard() {
       setDetectedBoxes(visionDetections);
       setCurrentData(results);
       setActiveTab('overview');
-      setFieldDataIncluded(payloadHasImages(pendingPayload) || Object.keys(packet).length > 0);
     } catch (error) {
       console.error("Valuation Engine Error:", error);
       showToast("Valuation Engine crashed. Check console.", "error");
@@ -1065,8 +1063,6 @@ export default function Dashboard() {
                   <AuditEvidencePanel
                     data={augmentedData}
                     underwriterSummary={underwriterSummary}
-                    isUnderwriterSummaryLoading={isUnderwriterSummaryLoading}
-                    enhancementState={underwriterSummaryEnhancement}
                   />
                 )}
 

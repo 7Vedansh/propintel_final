@@ -8,14 +8,6 @@ import { buildDecisionMemo } from '../../lib/decisionMemo';
 
 /* ── helpers ─────────────────────────────────────────────────────────── */
 
-function decisionTone(decision = '') {
-  if (decision.includes('REJECT')) return 'red';
-  if (decision.includes('MANUAL')) return 'orange';
-  if (decision.includes('PENALTY')) return 'amber';
-  if (decision.includes('WARNING')) return 'amber';
-  return 'emerald';
-}
-
 function topRisks(data) {
   const stage2Flags = data?.stage2Output?.flags || [];
   const portfolioFlags = data?.portfolioRiskSummary?.riskFlags || [];
@@ -92,7 +84,6 @@ export default function OverviewPanel({
 }) {
   if (!data) return null;
 
-  const decision = data.verificationDecision?.decision || data.stage2Output?.decision || '';
   const portfolioSummary = data.portfolioRiskSummary?.portfolioSummary || {};
   const riskItems = topRisks(data);
   const evidenceItems = nextEvidence(data, underwriterSummary);
@@ -255,7 +246,7 @@ export default function OverviewPanel({
               <span className={`w-2 h-2 rounded-full ${showMetro ? 'bg-emerald-500' : 'bg-slate-300'}`} /> Metro
             </button>
             <button onClick={() => setShowImpactFactors(!showImpactFactors)} className={`px-3 py-1 text-xs border rounded-full transition-colors font-bold flex items-center gap-1 shadow-sm ${showImpactFactors ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
-              <span className={`w-2 h-2 rounded-full ${showImpactFactors ? 'bg-indigo-500' : 'bg-slate-300'}`} /> Collateral Signals
+              <span className={`w-2 h-2 rounded-full ${showImpactFactors ? 'bg-indigo-500' : 'bg-slate-300'}`} /> Nearby Amenities
             </button>
           </div>
         </div>

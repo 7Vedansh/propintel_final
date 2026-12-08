@@ -1,7 +1,20 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MapContainer, TileLayer, Circle, Polygon, Marker, Popup, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
+import { extractHyperlocalContext, transitDetails } from '../lib/locationIntelligence.js';
+
+const EMPTY_POIS = [];
+
+function AmenityBounds({ center, pois, visible }) {
+  const map = useMap();
+  const boundsKey = JSON.stringify([center, visible ? pois.map(poi => [poi.lat, poi.lon]) : []]);
+  useEffect(() => {
+    const [property, amenities] = JSON.parse(boundsKey);
+    if (amenities.length) map.fitBounds([property, ...amenities], { padding: [35, 35], maxZoom: 15 });
+  }, [map, boundsKey]);
+  return null;
+}
 
 // Fix for default marker icons
 delete L.Icon.Default.prototype._getIconUrl;
@@ -23,6 +36,11 @@ function ResizeFix() {
 // Custom POI icons using divIcon with emoji + coloured circles
 function createPOIIcon(type, impact) {
   const emojiMap = {
+    airport: '✈️',
+    bus: '🚌',
+    metro: '🚇',
+    metro_entrance: '🚇',
+    rail: '🚆',
     transit: '🚇',
     education: '🏫',
     health: '🏥',
@@ -59,11 +77,26 @@ export default function PropertyMap({
   showMetro,
   showFlood,
   showImpactFactors = false,
-  hyperlocalPOIs = [],
+  hyperlocalPOIs = EMPTY_POIS,
   center = [19.1136, 72.8697]
 }) {
   const lat = center[0];
   const lon = center[1];
+  const [lookup, setLookup] = useState({ status: 'loading', pois: [] });
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (!showImpactFactors || hyperlocalPOIs.length) return;
+    let active = true;
+    setLookup({ status: 'loading', pois: [] });
+    extractHyperlocalContext(lat, lon).then(result => {
+      if (active) setLookup(result);
+    }).catch(() => {
+      if (active) setLookup({ status: 'unavailable', pois: [] });
+    });
+    return () => { active = false; };
+  }, [lat, lon, hyperlocalPOIs.length, showImpactFactors, retry]);
+  const visiblePOIs = (hyperlocalPOIs.length ? hyperlocalPOIs : lookup.pois)
+    .filter(poi => Number.isFinite(poi.lat) && Number.isFinite(poi.lon));
 
   const circleRatePolygon = [
     [lat + 0.006, lon - 0.010],
@@ -89,10 +122,11 @@ export default function PropertyMap({
         className="h-full w-full"
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | Powered by <a href="https://www.geoapify.com/">Geoapify</a>'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <ResizeFix />
+        <AmenityBounds center={center} pois={visiblePOIs} visible={showImpactFactors} />
 
         <Marker position={center}>
           <Popup><strong>Property Location</strong></Popup>
@@ -121,11 +155,11 @@ export default function PropertyMap({
         )}
 
         {/* Item 15: Impact Factor POIs */}
-        {showImpactFactors && hyperlocalPOIs.map((poi, idx) => (
+        {showImpactFactors && visiblePOIs.map((poi, idx) => (
           <Marker
             key={poi.id || idx}
             position={[poi.lat, poi.lon]}
-            icon={createPOIIcon(poi.type, poi.impact)}
+            icon={createPOIIcon(poi.subtype || transitDetails(poi.tags).subtype || poi.type, poi.impact)}
           >
             <Popup>
               <div style={{ minWidth: 180, fontFamily: 'system-ui' }}>
@@ -133,7 +167,7 @@ export default function PropertyMap({
                   {poi.name}
                 </p>
                 <p style={{ fontSize: 11, color: '#64748b', margin: '0 0 6px 0' }}>
-                  {poi.type.charAt(0).toUpperCase() + poi.type.slice(1)} · {poi.distance < 1000 ? `${poi.distance}m` : `${(poi.distance / 1000).toFixed(1)}km`}
+                  {poi.typeLabel || transitDetails(poi.tags).typeLabel || poi.type.charAt(0).toUpperCase() + poi.type.slice(1)} · {poi.distance < 1000 ? `${poi.distance}m` : `${(poi.distance / 1000).toFixed(1)}km`}
                 </p>
                 <div style={{
                   display: 'inline-block',
@@ -151,6 +185,16 @@ export default function PropertyMap({
           </Marker>
         ))}
       </MapContainer>
+      {showImpactFactors && !visiblePOIs.length && (
+        <div role="status" className="absolute bottom-3 left-3 right-3 z-[1000] rounded-lg bg-white/95 p-3 text-sm text-slate-700 shadow">
+          {lookup.status === 'loading' ? 'Loading nearby amenities...' : lookup.status === 'unavailable'
+            ? 'Nearby amenities could not be loaded. The map service may be temporarily unavailable.'
+            : 'No mapped amenities found within 2 km.'}
+          {lookup.status !== 'loading' && (
+            <button type="button" onClick={() => setRetry(value => value + 1)} className="ml-2 font-semibold text-indigo-700 underline">Retry</button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

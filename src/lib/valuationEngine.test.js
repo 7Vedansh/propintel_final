@@ -55,7 +55,8 @@ test('keeps nulls separate from zero when validating', () => {
   assert.equal(result.fields.floor.value, 0);
 });
 
-test('runValuation returns a valid liquidity payload without crashing', async () => {
+test('runValuation returns a valid liquidity payload without crashing', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => ({ ok: true, json: async () => ({ elements: [] }) }));
   const result = await runValuation({
     location: 'Andheri East, Mumbai',
     coordinates: [19.1136, 72.8697],
@@ -81,4 +82,33 @@ test('runValuation returns a valid liquidity payload without crashing', async ()
   assert.equal(typeof result.ltv, 'number');
   assert.equal(typeof result.liquidityAssessment?.resalePotentialIndex, 'number');
   assert.equal(typeof result.distressLiquidation?.netRecoveryValue, 'number');
+});
+
+test('bus access raises valuation once for the nearest stop and missing stops give no bonus', async (t) => {
+  let elements = [];
+  t.mock.method(globalThis, 'fetch', async (url) => ({ ok: true, json: async () => (
+    String(url).includes('/api/location/amenities') ? { elements } : {}
+  ) }));
+  const value = () => runValuation({
+    location: 'Andheri East, Mumbai', coordinates: [19.1136, 72.8697],
+    propertyType: 'apartment', propertySubtype: '2bhk', sqft: 850,
+    areaUnit: 'sqft', age: 7, cityTier: 1,
+    enrichment: { legalStatus: 'clear', occupancy: 'vacant', rawImages: [] }
+  });
+  const baseline = await value();
+  const bus = (id, offset) => ({ id, lat: 19.1136 + offset, lon: 72.8697,
+    tags: { name: `Bus ${id}`, highway: 'bus_stop' } });
+  elements = [bus(1, 0.002)];
+  const near = await value();
+  assert.ok(Math.abs(near.ipi - baseline.ipi - 3 / 50) < 1e-10);
+  assert.ok(near.featureSchema.uncertainty.lowerBound > baseline.featureSchema.uncertainty.lowerBound);
+  assert.equal(near.drivers.find(d => d.name === 'Bus Stop Access').impact, '+3 infrastructure points');
+  elements.push(bus(2, 0.003));
+  assert.equal((await value()).ipi, near.ipi);
+  elements = [bus(3, 0.007)];
+  assert.ok(Math.abs((await value()).ipi - baseline.ipi - 1 / 50) < 1e-10);
+  elements = [bus(4, 0.015)];
+  const far = await value();
+  assert.equal(far.ipi, baseline.ipi);
+  assert.equal(far.drivers.some(d => d.name === 'Bus Stop Access'), false);
 });

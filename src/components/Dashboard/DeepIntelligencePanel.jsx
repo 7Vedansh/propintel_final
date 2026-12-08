@@ -3,7 +3,6 @@ import VisualEvidenceSection from './VisualEvidenceSection';
 import LocalityIntelligenceSection from './LocalityIntelligenceSection';
 import AIUnderwriterSummarySection from './AIUnderwriterSummarySection';
 import CollapsibleSection from '../ui/CollapsibleSection';
-import { cleanText } from '../ui/DashboardPrimitives';
 
 export default function DeepIntelligencePanel({
   data,

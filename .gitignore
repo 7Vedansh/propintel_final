@@ -36,7 +36,7 @@ backend/.env.*
 .python-version
 
 # Local data, databases, and runtime artifacts
-data/
+/data/
 backend/data/
 *.sqlite
 *.sqlite3

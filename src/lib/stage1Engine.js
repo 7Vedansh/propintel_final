@@ -1,3 +1,5 @@
+import { PROPERTY_SUBTYPES } from './propertyTaxonomy.js';
+export { PROPERTY_SUBTYPES } from './propertyTaxonomy.js';
 import {
   assignCoarseBucket,
   assignMicroMarketBucket,
@@ -10,13 +12,6 @@ export const UNIT_CONVERSIONS = {
   sqft: { toSqft: 1, label: 'Sq.Ft' },
   sqm: { toSqft: 10.7639, label: 'Sq.M' },
   sqyd: { toSqft: 9, label: 'Sq.Yd' }
-};
-
-export const PROPERTY_SUBTYPES = {
-  Apartment: ['Apartment', 'Penthouse', 'Duplex', 'Studio'],
-  Villa: ['Villa', 'Row House', 'Bungalow', 'Independent House', 'Farmhouse'],
-  Commercial: ['Office', 'Shop', 'Showroom', 'Warehouse', 'Co-working'],
-  Plot: ['Residential Plot', 'Commercial Plot', 'Agricultural Land']
 };
 
 const DEFAULT_COORDINATES = [19.1136, 72.8697];
@@ -268,11 +263,12 @@ async function resolveLocationPair(input) {
   };
 }
 
-function fallbackHyperlocalContext(lat, lon) {
+function fallbackHyperlocalContext() {
   return {
     pois: [],
     summary: {
       metroDistance: null,
+      busDistance: null,
       schoolDistance: null,
       hospitalDistance: null,
       commercialDistance: null,
@@ -284,7 +280,7 @@ function fallbackHyperlocalContext(lat, lon) {
 }
 
 async function resolveHyperlocalContext(lat, lon) {
-  const fallback = fallbackHyperlocalContext(lat, lon);
+  const fallback = fallbackHyperlocalContext();
   try {
     const result = await withTimeout(extractHyperlocalContext(lat, lon), fallback, 30000);
     return result?.summary ? result : fallback;

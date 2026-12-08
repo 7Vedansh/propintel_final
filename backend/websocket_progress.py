@@ -5,10 +5,7 @@ Enables live progress tracking during property valuation
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, HTTPException, Depends
 from sqlalchemy.orm import Session
-import asyncio
-import json
 from typing import Dict, List
-import uuid
 from datetime import datetime
 import sys
 from pathlib import Path
@@ -17,7 +14,6 @@ if __package__ in {None, ""}:
     sys.path.append(str(Path(__file__).resolve().parents[1]))
 
 from backend.database import get_db
-from backend.config import settings
 
 router = APIRouter()
 

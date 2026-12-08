@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, UploadFile, File, Depends, BackgroundTasks, Request
+from fastapi import FastAPI, HTTPException, Depends, BackgroundTasks, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -8,10 +8,8 @@ from sqlalchemy.orm import Session
 import asyncio
 import copy
 import hashlib
-import uuid
 from datetime import datetime, date
 from loguru import logger
-import os
 import sys
 import json
 import time
@@ -23,7 +21,8 @@ if __package__ in {None, ""}:
     sys.path.append(str(Path(__file__).resolve().parents[1]))
 
 from backend.config import settings
-from backend.database import Property, Valuation, FraudCheck, PropertyImage, get_db
+from backend.amenities import router as amenities_router
+from backend.database import Property, Valuation, FraudCheck, get_db
 from backend.db.repositories import (
     find_nearest_locality,
     get_circle_rate_with_fallback,
@@ -252,6 +251,7 @@ async def enforce_request_guardrails(request: Request, call_next):
 
 # Include WebSocket progress router
 app.include_router(progress_router)
+app.include_router(amenities_router)
 
 # Database
 from backend.database import engine, Base, SessionLocal

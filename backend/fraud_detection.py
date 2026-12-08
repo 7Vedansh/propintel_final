@@ -8,7 +8,7 @@ Layer 4: Size sanity check - area vs market norms
 Layer 5: Location consistency - scene geography validation
 """
 
-from typing import Dict, List, Tuple, Optional, Any
+from typing import Dict, List, Optional, Any
 from dataclasses import dataclass
 from loguru import logger
 import numpy as np

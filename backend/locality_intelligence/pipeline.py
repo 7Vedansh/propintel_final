@@ -21,7 +21,7 @@ from .corroboration import (
 )
 from .scoring import aggregate, apply_cache_dampener, score_event
 from .property_relevance import enrich_property_relevance
-from .source_registry import enabled_sources, get_source
+from .source_registry import enabled_sources
 from .validator import validate_event
 
 

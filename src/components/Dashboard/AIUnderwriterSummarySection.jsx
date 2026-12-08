@@ -1,27 +1,9 @@
 import React, { useState } from 'react';
 import { API_BASE_URL } from '../../lib/api';
 
-const SOURCE_LABEL = {
-  ollama: 'Ollama',
-  rule_based_fallback: 'Rule-based fallback',
-  unavailable: 'Unavailable'
-};
-
-const SUMMARY_QUALITY_LABEL = {
-  fast: 'Fast summary',
-  enhanced: 'Enhanced summary',
-  fallback: 'Rule-based fallback',
-  unavailable: 'Unavailable'
-};
-
 function displayValue(value) {
   if (value === null || value === undefined || value === '') return 'Not available';
   return value;
-}
-
-function displayModelValue(summaryResponse) {
-  if (summaryResponse?.source === 'rule_based_fallback') return 'Rule-based fallback';
-  return displayValue(summaryResponse?.modelUsed);
 }
 
 function StatusBadge({ children, tone = 'slate' }) {
@@ -178,9 +160,7 @@ function DeveloperDiagnostics({ summaryResponse, enhancementState }) {
 export default function AIUnderwriterSummarySection({ summaryResponse, isLoading, enhancementState }) {
   if (isLoading) return <LoadingState />;
 
-  const source = summaryResponse?.source || 'unavailable';
   const summary = summaryResponse?.summary;
-  const summaryQuality = summaryResponse?.summaryQuality || 'unavailable';
 
   return (
     <section className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">

@@ -1,13 +1,5 @@
 import React from 'react';
-import { Badge, cleanText, formatNumber, formatPercent, FormulaTooltip } from '../ui/DashboardPrimitives';
-
-function getDecisionTone(decision = '') {
-  if (decision.includes('REJECT')) return 'red';
-  if (decision.includes('MANUAL')) return 'orange';
-  if (decision.includes('PENALTY')) return 'amber';
-  if (decision.includes('WARNING')) return 'amber';
-  return 'emerald';
-}
+import { cleanText, formatNumber, formatPercent, FormulaTooltip } from '../ui/DashboardPrimitives';
 
 function getPrimaryAction(data) {
   const decision = data?.verificationDecision?.decision || data?.stage2Output?.decision || '';
@@ -28,17 +20,13 @@ function getPortfolioRisk(data) {
   return data?.portfolioRiskSummary?.portfolioSummary?.riskLevel || 'Not available';
 }
 
-function getHistoricalSignal(data) {
-  return data?.historicalCaseSummary?.overallSignal || 'Not available';
-}
-
-export default function CaseHeader({ data, aiStatus }) {
+export default function CaseHeader({ data }) {
   if (!data) return null;
 
   const caseDetails = data.caseDetails || {};
   const decision = data.verificationDecision?.decision || data.stage2Output?.decision || 'REVIEW';
   const decisionLabel = data.verificationDecision?.label || cleanText(decision).replace(/_/g, ' ');
-  const decisionTone = getDecisionTone(decision);
+
   const recommendedLtv = data.portfolioRiskSummary?.portfolioSummary?.recommendedLtv
     ? formatPercent(data.portfolioRiskSummary.portfolioSummary.recommendedLtv)
     : `${data.ltv ?? 'Not available'}${Number.isFinite(data.ltv) ? '%' : ''}`;

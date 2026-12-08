@@ -1,5 +1,5 @@
 import React from 'react';
-import { Badge, EmptyState, InfoItem, SectionCard, SectionHeader, cleanText, formatNumber } from '../ui/DashboardPrimitives';
+import { Badge, EmptyState, SectionCard, SectionHeader, cleanText, formatNumber } from '../ui/DashboardPrimitives';
 
 function sourceTone(source) {
   if (!source) return 'slate';

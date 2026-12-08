@@ -8,7 +8,6 @@ insurer, or investor pays for this specific property?"
 from __future__ import annotations
 
 import math
-import re
 from typing import Any, Dict, Optional
 
 from .locality_matcher import locality_radius_profile
